@@ -1,5 +1,6 @@
 #include "fenix/logging/op_log.h"
 #include "fenix/logging/serialize.h"
+#include "fenix/mpixx/datatype.hpp"
 
 using namespace fenix::mpixx;
 
@@ -72,12 +73,12 @@ void init_mpi_records() {
 
 namespace fenix::logging::serialize {
 void write(std::ostream& s, const MPI_Datatype& d) {
-  write<int>(s, mpi_types.find(d));
+  write(s, mpixx::Datatype(d).serialize());
 }
 void write(std::ostream& s, const MPI_Op& o) { write<int>(s, mpi_ops.find(o)); }
 void read(std::istream& s, MPI_Datatype& d) {
-  int id = read<int>(s);
-  d      = mpi_types.find(id);
+  auto dt = read<std::vector<uint8_t>>(s);
+  d      = mpixx::Datatype::deserialize(dt).get();
 }
 void read(std::istream& s, MPI_Op& o) {
   int id = read<int>(s);
